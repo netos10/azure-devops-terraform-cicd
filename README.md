@@ -54,7 +54,7 @@ Evidência 003 — Container tfstate com acesso privado.
 
 ![Container tfstate com acesso privado](evidencias/003.webp)
 
-Criei essa infraestrutura base manualmente, antes da execução das pipelines. A criação dos recursos da aplicação ficou a cargo do Terraform.
+Criei essa **infraestrutura base** manualmente, antes da execução das pipelines. A criação dos recursos da aplicação ficou a cargo do Terraform.
 
 ## 2. Configuração do Azure DevOps
 
@@ -98,7 +98,7 @@ Evidência 008 — Service Connection configurada com Workload Identity Federati
 
 ### 2.3. Autenticação no Microsoft Entra ID
 
-Utilizei autenticação federada por OIDC, sem certificado ou client secret. Em Certificates & secrets > Federated credentials, conferi a credencial associada à Service Connection.
+Utilizei **autenticação federada por OIDC**, sem certificado ou client secret. Em Certificates & secrets > Federated credentials, conferi a credencial associada à Service Connection.
 
 Evidência 009 — Credencial federada registrada no Microsoft Entra ID.
 
@@ -254,7 +254,7 @@ Evidência 025 — Disponibilidade de jobs paralelos para projetos privados.
 
 ![Disponibilidade de jobs paralelos para projetos privados](evidencias/025.webp)
 
-Salvei a pipeline com Save & queue e executei a CI na branch `main`. A execução terminou com status Succeeded, com as tarefas concluídas e um artefato publicado.
+Salvei a pipeline com Save & queue e executei a CI na branch `main`. A execução terminou com status **Succeeded**, com as tarefas concluídas e um artefato publicado.
 
 Evidência 026 — Execução bem-sucedida da CI e publicação do artefato.
 
@@ -395,7 +395,7 @@ O código Terraform também define tags de ambiente, projeto, integração cont�
 
 O laboratório demonstrou o fluxo de validação, publicação de artefatos, planejamento e provisionamento de infraestrutura como código por meio das pipelines clássicas do Azure DevOps.
 
-A execução da CI disponibilizou os arquivos Terraform para a CD, que utilizou autenticação federada e um backend remoto para planejar e aplicar a infraestrutura. O resultado foi a criação do Resource Group e da Storage Account da aplicação, confirmada no Portal Azure.
+A execução da CI disponibilizou os arquivos Terraform para a CD, que utilizou autenticação federada e um backend remoto para planejar e aplicar a infraestrutura. O resultado foi a **criação do Resource Group e da Storage Account da aplicação**, confirmada no Portal Azure.
 
 ## Estrutura do repositório
 
