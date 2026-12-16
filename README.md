@@ -2,9 +2,7 @@
 
 ## Objetivo
 
-Neste laboratório, utilizei o Terraform e as pipelines clássicas do Azure DevOps para provisionar um Resource Group e uma Storage Account no Microsoft Azure. Realizei todo o procedimento pelo navegador, utilizando agentes hospedados pela Microsoft, sem instalar o Terraform localmente.
-
-O GitHub foi utilizado para documentar o laboratório e disponibilizar o código da infraestrutura. As pipelines foram configuradas e executadas no Azure DevOps.
+Neste laboratório, utilizei o Terraform e as pipelines clássicas do Azure DevOps para provisionar um Resource Group e uma Storage Account no Microsoft Azure. Realizei todo o procedimento pelo navegador, utilizando agentes hospedados pela Microsoft, sem instalar o Terraform localmente. O GitHub foi utilizado para documentar o laboratório e disponibilizar o código da infraestrutura. As pipelines foram configuradas e executadas no Azure DevOps.
 
 ## Ambiente utilizado
 
@@ -23,9 +21,7 @@ O GitHub foi utilizado para documentar o laboratório e disponibilizar o código
 
 ### 1.1. Resource Group
 
-Acessei o [Portal Azure](https://portal.azure.com/) com uma assinatura ativa. Em Resource groups > Create, configurei o grupo `rg-terraformdevops-001` na região Brazil South.
-
-Na aba Tags, adicionei os seguintes valores:
+Acessei o [Portal Azure](https://portal.azure.com/) com uma assinatura ativa. Em Resource groups > Create, configurei o grupo `rg-terraformdevops-001` na região Brazil South, e na aba Tags adicionei os seguintes valores:
 
 | Tag | Valor |
 | --- | --- |
@@ -88,9 +84,7 @@ Evidência 007 — Página inicial do projeto privado AulaDevOps.
 
 ### 2.2. Service Connection
 
-Em Project settings > Service connections, adicionei uma conexão do tipo Azure Resource Manager com App registration (automatic) e Workload Identity Federation.
-
-Configurei o escopo como Subscription, com All resource groups, para permitir que o Terraform criasse um novo grupo de recursos. Nomeei a conexão `sc-terraform-devops` e mantive a opção Grant access permission to all pipelines desmarcada.
+Em Project settings > Service connections, adicionei uma conexão do tipo Azure Resource Manager com App registration (automatic) e Workload Identity Federation, aí eu configurei o escopo como Subscription com All resource groups para permitir que o Terraform criasse um novo grupo de recursos. Coloquei o nome da conexão de `sc-terraform-devops` e mantive a opção Grant Access Permission To All Pipelines desmarcada.
 
 Evidência 008 — Service Connection configurada com Workload Identity Federation.
 
@@ -130,9 +124,7 @@ Evidência 013 — Revisão da atribuição da função Storage Blob Data Contri
 
 ## 3. Instalação da extensão e preparação do código
 
-Instalei a extensão [Terraform (Microsoft DevLabs)](https://marketplace.visualstudio.com/items?itemName=ms-devlabs.custom-terraform-tasks) na organização do Azure DevOps e conferi sua instalação em Organization settings > Extensions.
-
-Em Repos > Files, inicializei o repositório com README e `.gitignore` para Terraform. Em seguida, criei os arquivos de infraestrutura pela opção New > File e realizei os commits na branch `main`.
+Instalei a extensão [Terraform (Microsoft DevLabs)](https://marketplace.visualstudio.com/items?itemName=ms-devlabs.custom-terraform-tasks) na organização do Azure DevOps e conferi sua instalação em Organization settings > Extensions. Em Repos > Files, inicializei o repositório com README e `.gitignore` para Terraform. Em seguida, criei os arquivos de infraestrutura pela opção New > File e realizei os commits na branch `main`.
 
 Evidência 014 — Repositório inicializado no Azure Repos Git.
 
@@ -184,9 +176,7 @@ Escolhi Empty job, nomeei a pipeline `AulaDevOps-CI` e selecionei Azure Pipeline
 
 ### 4.2. Inicialização e validação
 
-Adicionei Terraform tool installer para disponibilizar o Terraform no agente.
-
-Na tentativa inicial de configurar a tarefa Terraform v5 para o comando init, a extensão exigiu configurações adicionais de conexão.
+Adicionei Terraform tool installer para disponibilizar o Terraform no agente e na tentativa inicial de configurar a tarefa Terraform v5 para o comando init, a extensão exigiu configurações adicionais de conexão.
 
 Evidência 020 — Tentativa inicial de configuração do Terraform Init pela extensão.
 
@@ -234,9 +224,7 @@ Evidência 024 — Ordem final das tarefas de CI, com a cópia antes da publica�
 
 ![Ordem final das tarefas de CI, com a cópia antes da publicação](evidencias/024.webp)
 
-Em Publish Build Artifacts, utilizei `$(Build.ArtifactStagingDirectory)` como caminho, `drop` como nome do artefato e Azure Pipelines como local de publicação.
-
-A pipeline ficou organizada da seguinte forma:
+Em Publish Build Artifacts, utilizei `$(Build.ArtifactStagingDirectory)` como caminho, `drop` como nome do artefato e Azure Pipelines como local de publicação. A pipeline ficou organizada da seguinte forma:
 
 | Ordem | Tarefa | Finalidade |
 | --- | --- | --- |
@@ -264,9 +252,7 @@ Evidência 026 — Execução bem-sucedida da CI e publicação do artefato.
 
 ### 5.1. Release e artefato
 
-Em Pipelines > Releases > New pipeline, escolhi Empty job e nomeei a pipeline `AulaDevOps-CD`, com o stage `Desenvolvimento`.
-
-Em Artifacts > Add, selecionei o tipo Build, o projeto `AulaDevOps` e a pipeline `AulaDevOps-CI`, com Default version Latest e alias `_AulaDevOps-CI`.
+Em Pipelines > Releases > New pipeline, escolhi Empty job e nomeei a pipeline `AulaDevOps-CD`, com o stage `Desenvolvimento`. Em Artifacts > Add, selecionei o tipo Build, o projeto `AulaDevOps` e a pipeline `AulaDevOps-CI`, com Default version Latest e alias `_AulaDevOps-CI`.
 
 Evidência 027 — Vinculação do artefato da CI à pipeline CD.
 
@@ -330,14 +316,14 @@ Evidência 033 — Configuração do Terraform Plan com saída para o arquivo tf
 
 ![Configuração do Terraform Plan com saída para o arquivo tfplan](evidencias/033.webp)
 
-Salvei a pipeline e criei a Release-1 com o artefato versão 1. O resultado do planejamento registrado durante o laboratório foi:
+Aí salvei a pipeline e criei a Release-1 com o artefato versão 1, o resultado do planejamento registrado foi:
 
 ```text
 Plan: 2 to add, 0 to change, 0 to destroy.
 Saved the plan to: tfplan
 ```
 
-A Release-1 terminou com status Succeeded, com avisos registrados no job.
+A Release-1 terminou com status **Succeeded** com avisos registrados no job.
 
 Evidência 034 — Resultado da Release-1 com as tarefas de inicialização e planejamento concluídas.
 
@@ -351,9 +337,7 @@ Evidência 035 — Configuração do Terraform Apply utilizando o plano salvo.
 
 ![Configuração do Terraform Apply utilizando o plano salvo](evidencias/035.webp)
 
-Mantive o plan e o apply no mesmo stage e Agent job para que o plano fosse gerado e aplicado na mesma execução.
-
-Criei a Release-2 com o artefato versão 1 e conferi o status Succeeded.
+Mantive o plan e o apply no mesmo stage e Agent job para que o plano fosse gerado e aplicado na mesma execução e criei a Release-2 com o artefato versão 1 e conferi o status **Succeeded**.
 
 Evidência 036 — Release-2 concluída no stage Desenvolvimento.
 
@@ -405,15 +389,7 @@ Na pipeline `AulaDevOps-CD`, acessei a configuração do artefato `_AulaDevOps-C
 
 ### 7.3. Teste de ponta a ponta
 
-Realizei um commit de teste no arquivo `site.tf` pela branch `main` do Azure Repos, com a mensagem `Updated site.tf` e identificador abreviado `eb315784`.
-
-A execução #2 de `AulaDevOps-CI` foi iniciada automaticamente com a indicação `Individual CI` e terminou com sucesso em 38 segundos, conforme o histórico de execuções.
-
-A publicação da versão 2 do artefato acionou automaticamente a Release-3 de `AulaDevOps-CD`, identificada como `Continuous deployment`. O stage Desenvolvimento iniciou sem intervenção manual e terminou com status Succeeded.
-
-O histórico do agente Azure Pipelines registrou os jobs da CI #2 e da Release-3 com sucesso. Todas as tarefas da Release-3, incluindo a inicialização, o planejamento e a aplicação do Terraform, foram concluídas.
-
-Durante essa release, o Azure DevOps registrou 19 avisos. As mensagens visíveis estavam relacionadas ao uso da Service Connection por tarefas de pipelines clássicas. Os avisos não impediram a conclusão da execução.
+Realizei um commit de teste no arquivo `site.tf` pela branch `main` do Azure Repos, com a mensagem `Updated site.tf` e identificador abreviado `eb315784`, a execução #2 de `AulaDevOps-CI` foi iniciada automaticamente com a indicação `Individual CI` e terminou com sucesso em 38 segundos, conforme o histórico de execuções. A publicação da versão 2 do artefato acionou automaticamente a Release-3 de `AulaDevOps-CD`, identificada como `Continuous deployment`. O stage Desenvolvimento iniciou sem intervenção manual e terminou com status Succeeded e o histórico do agente Azure Pipelines registrou os jobs da CI #2 e da Release-3 com sucesso. Todas as tarefas da Release-3 (inicialização, o planejamento e a aplicação do Terraform) foram concluídas.
 
 ### 7.4. Validação da idempotência
 
@@ -449,10 +425,6 @@ O fluxo validado foi: commit na branch `main` → CI → publicação do artefat
 
 ## 8. Conclusão
 
-O laboratório demonstrou o fluxo de validação, publicação de artefatos, planejamento e provisionamento de infraestrutura como código por meio das pipelines clássicas do Azure DevOps.
-
-A execução da CI disponibilizou os arquivos Terraform para a CD, que utilizou autenticação federada e um backend remoto para planejar e aplicar a infraestrutura. O resultado foi a **criação do Resource Group e da Storage Account da aplicação**, confirmada no Portal Azure.
-
-Após o provisionamento inicial, validei a execução automática das duas pipelines a partir de um commit no Azure Repos. A Release-3 confirmou a idempotência do código nesta execução, sem adicionar, modificar ou destruir recursos.
+O laboratório demonstrou o fluxo de validação, publicação de artefatos, planejamento e provisionamento de infraestrutura como código por meio das pipelines clássicas do Azure DevOps, e a execução da CI disponibilizou os arquivos Terraform para a CD, que utilizou autenticação federada e um backend remoto para planejar e aplicar a infraestrutura. O resultado foi a **criação do Resource Group e da Storage Account da aplicação**, confirmada no Portal Azure.
 
      --**Orlando Neto**
