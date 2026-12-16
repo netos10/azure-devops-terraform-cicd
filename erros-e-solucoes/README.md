@@ -32,7 +32,9 @@ As opções clássicas não apareciam. Em Project settings > Pipelines > Setting
 
 A tarefa Terraform v5 solicitava Azure Backend Service Connection mesmo quando informávamos `-backend=false`. Substituímos a tarefa de init por Bash Inline, com `terraform init -backend=false`, e usamos outra Bash para `terraform validate`. A CI passou sem autenticação no Azure.
 
-[Init pela extensão](../evidencias/04-pipeline-ci/02-init-extensao.webp) e [init por Bash](../evidencias/04-pipeline-ci/03-init-bash.webp).
+![Tentativa de inicialização pela extensão Terraform](../evidencias/04-pipeline-ci/02-init-extensao.webp)
+
+[Solução aplicada: init por Bash](../evidencias/04-pipeline-ci/03-init-bash.webp).
 
 ## 6. Ordem de cópia e publicação
 
