@@ -1,59 +1,59 @@
-# Problemas encontrados durante o laboratório
+# Erros e soluções
 
-Registro dos obstáculos reais e das soluções adotadas. Avisos que não impediram a execução não foram tratados como falhas.
+Durante o laboratório foram observados alguns problemas de configuração, deixei aqui o registro do que aconteceu e das mudanças que fiz para seguir com o projeto
 
 ## 1. Redirecionamento e falha de DNS
 
-O acesso inicial ao Azure DevOps retornava à tela de login/Portal Azure. Um link de redirecionamento `aka.ms` apresentou `DNS_PROBE_FINISHED_NXDOMAIN`. O cadastro foi retomado pela página de criação da organização do Azure DevOps. A causa exata da falha de DNS não foi confirmada.
+Ao acessar o Azure DevOps, fui redirecionado para a tela de login e para o Portal Azure, depois um link `aka.ms` apresentou `DNS_PROBE_FINISHED_NXDOMAIN`
 
-![Falha DNS](evidencias/01-dns.webp)
+Retomei o cadastro pela página de criação da organização do Azure DevOps, a causa exata da falha de DNS não foi confirmada
 
-## 2. Assinatura não encontrada no cadastro
+## 2. Assinatura não encontrada
 
-O cadastro da organização não reconhecia uma assinatura, embora ela estivesse ativa no Portal Azure. Foram conferidos o diretório, o status da assinatura e a função Owner em Subscriptions > Access control (IAM). Em uma nova tentativa, `Azure subscription 1` apareceu no seletor de cobrança. Não foi necessário criar outra assinatura. Não há evidência conclusiva de qual ação isolada resolveu o problema.
+Foi observado que a assinatura estava ativa no Portal Azure, mas não aparecia no cadastro da organização
 
-![Assinatura não encontrada](evidencias/02-subscription-ausente.webp)
+Conferi o diretório, o status da assinatura e a função Owner em Subscriptions > Access control (IAM). Em outra tentativa, `Azure subscription 1` apareceu no seletor de cobrança, sem precisar criar uma nova assinatura. Não ficou confirmado qual ação resolveu o problema
 
-![Assinatura reconhecida](evidencias/03-subscription-encontrada.webp)
+## 3. Escopo da Service Connection
 
-## 3. Escopo da Service Connection e do backend
+Inicialmente selecionei o RG base como escopo, depois alterei para All resource groups antes de salvar, já que o Terraform precisava criar outro RG
 
-O primeiro escopo selecionado para a conexão foi o RG base. Antes de salvar, alteramos para All resource groups, necessário no modelo adotado para criar um RG novo. A permissão Storage Blob Data Contributor acabou sendo atribuída na Storage Account inteira, não no container. Mantivemos a configuração, que funcionou; não foi realizada a correção de escopo para menor privilégio. Nenhuma função Owner adicional foi dada à automação.
+A permissão Storage Blob Data Contributor acabou sendo atribuída na Storage Account inteira em vez de apenas no container. Mantive essa configuração porque funcionou, sem adicionar a função Owner à automação
 
-[Revisão da atribuição de acesso](../evidencias/02-autenticacao/07-iam-blob.webp).
+## 4. Classic Editor e Releases não apareciam
 
-## 4. Classic Editor e Releases ausentes
+Foi notado que a criação de pipelines clássicas estava bloqueada pelas configurações da organização
 
-As opções clássicas não apareciam. Em Project settings > Pipelines > Settings havia configurações bloqueadas pela organização. A criação de pipelines clássicas foi habilitada nas configurações da organização; os menus passaram a aparecer.
+Em Organization settings > Pipelines > Settings, desativei as opções que bloqueavam a criação de classic build pipelines e classic release pipelines, depois os menus passaram a aparecer
 
-![Configuração imposta pela organização](evidencias/04-politica-organizacao.webp)
+## 5. Terraform Init exigindo Service Connection na CI
 
-## 5. Terraform Init exigia Service Connection na CI
+A tarefa Terraform v5 exigia Azure Backend Service Connection mesmo com `-backend=false`, por isso substituí o init pela tarefa Bash Inline com o comando:
 
-A tarefa Terraform v5 solicitava Azure Backend Service Connection mesmo quando informávamos `-backend=false`. Substituímos a tarefa de init por Bash Inline, com `terraform init -backend=false`, e usamos outra Bash para `terraform validate`. A CI passou sem autenticação no Azure.
+```bash
+terraform init -backend=false
+```
 
-![Tentativa de inicialização pela extensão Terraform](../evidencias/04-pipeline-ci/02-init-extensao.webp)
+Também adicionei outra tarefa Bash com `terraform validate`, a CI passou sem precisar autenticar no Azure
 
-[Solução aplicada: init por Bash](../evidencias/04-pipeline-ci/03-init-bash.webp).
+## 6. Ordem das tarefas na CI
 
-## 6. Ordem de cópia e publicação
+Foi observado que Copy Files estava depois de Publish Build Artifacts, então alterei a ordem para copiar os arquivos antes de publicar o artefato
 
-A tarefa Copy Files estava após Publish Build Artifacts. Ela foi movida para antes da publicação, mantendo o diretório de staging. A execução seguinte publicou um artefato com sucesso.
+Mantive o diretório de staging e a execução publicou o artefato `drop` com sucesso
 
-![Ordem inicial incorreta](evidencias/05-ordem-incorreta.webp)
+## 7. Pipeline em Queued
 
-[Ordem corrigida](../evidencias/04-pipeline-ci/05-tarefas.webp).
+A primeira execução ficou com o relógio azul por um tempo. Conferi Organization settings > Parallel jobs e havia um job Microsoft-hosted gratuito com 1.800 minutos mensais
 
-## 7. CI aparentemente parada em Queued
+A pipeline terminou com sucesso sem contratação ou instalação de agente local, não foi confirmada uma falha de capacidade
 
-A primeira execução permaneceu com o relógio azul durante o acompanhamento. Organization settings > Parallel jobs indicava um job Microsoft-hosted gratuito e 1.800 minutos mensais, ainda não consumidos na captura. A execução terminou com sucesso sem contratação nem instalação de agente local. Não foi confirmada uma falha de capacidade.
+## 8. Avisos durante o Terraform Plan
 
-![Parallel jobs disponíveis](evidencias/06-parallel-jobs.webp)
+Na Release-1 apareceu `Acquiring state lock. This may take a few moments...`. O planejamento terminou e liberou o lock
 
-## 8. Terraform Plan e avisos na CD
+Foram registrados 444 warnings, o aviso visível mencionava o uso de Service Connection em pipeline clássica, mas estava cortado e não foi possível confirmar a causa de todos os avisos. Não desativei a verificação de estado nem apliquei uma correção específica para esses avisos
 
-Durante a Release-1 apareceu `Acquiring state lock. This may take a few moments...`. O planejamento terminou com sucesso e liberou o lock. A tela de logs registrou 444 warnings, e o aviso visível mencionava uso de Service Connection em pipeline clássica. A mensagem estava truncada, portanto não é possível identificar a causa de todos os avisos. Não foi aplicado um ajuste específico nem desabilitada a verificação de estado.
+O plan indicou duas criações e nenhuma alteração ou exclusão, depois a Release-2 terminou com sucesso e confirmei os recursos no portal
 
-O log de Plan confirmou duas criações e nenhuma alteração ou exclusão. A Release-2 terminou com sucesso e os recursos foram verificados no portal.
-
-[Log visual da Release-1](../evidencias/05-pipeline-cd/08-release-1.webp).
+As capturas desse processo foram organizadas junto às demais na pasta `evidencias`
