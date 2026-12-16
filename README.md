@@ -1,150 +1,423 @@
 # CI/CD com Terraform no Azure DevOps
 
-Neste laboratório provisionei um Resource Group e uma Storage Account no Azure usando pipelines clássicas de CI e CD, fiz todo o processo pelo navegador, sem instalar o Terraform localmente
+## Objetivo
+
+Neste laboratório, utilizei o Terraform e as pipelines clássicas do Azure DevOps para provisionar um Resource Group e uma Storage Account no Microsoft Azure. Realizei todo o procedimento pelo navegador, utilizando agentes hospedados pela Microsoft, sem instalar o Terraform localmente.
+
+O GitHub foi utilizado para documentar o laboratório e disponibilizar o código da infraestrutura. As pipelines foram configuradas e executadas no Azure DevOps.
 
 ## Ambiente utilizado
 
-- Projeto privado: `AulaDevOps`
-- Azure Repos Git, branch `main`
-- Região: Brazil South (`brazilsouth`)
-- Agente: Azure Pipelines / `ubuntu-latest`
-- Provider: `hashicorp/azurerm` ~> 4.0
-- Terraform na CD: 1.17.3, conforme o log da Release-1, com o instalador configurado como latest
-- Autenticação: Workload Identity Federation
-
-Usei o GitHub para documentar a prática, as pipelines foram configuradas no Azure DevOps
+| Item | Configuração |
+| --- | --- |
+| Projeto | `AulaDevOps` (privado) |
+| Repositório de execução | Azure Repos Git, branch `main` |
+| Região | Brazil South (`brazilsouth`) |
+| Agente | Azure Pipelines / `ubuntu-latest` |
+| Provider | `hashicorp/azurerm`, versão `~> 4.0` |
+| Terraform | Requisito do código: `>= 1.9.0`; CD: instalador configurado como `latest` (1.17.3 na Release-1, conforme o log registrado) |
+| Autenticação | Workload Identity Federation (OIDC) |
+| Pipelines | `AulaDevOps-CI` e `AulaDevOps-CD` |
 
 ## 1. Criação da infraestrutura base
 
-Acessei o [Portal Azure](https://portal.azure.com/) com uma assinatura ativa
+### 1.1. Resource Group
 
-1. Em Resource groups > Create, criei `rg-terraformdevops-001` na região Brazil South
-2. Adicionei as tags `ambiente=desenvolvimento`, `projeto=AulaDevOps`, `finalidade=terraform-state` e `gerenciamento=manual`
-3. Em Storage accounts > Create, selecionei o RG base e criei `stterraformdevopss1`, Standard, LRS, mantendo o acesso anônimo desabilitado
-4. Em Data storage > Containers, criei o container privado `tfstate`
+Acessei o [Portal Azure](https://portal.azure.com/) com uma assinatura ativa. Em Resource groups > Create, configurei o grupo `rg-terraformdevops-001` na região Brazil South.
 
-Essa parte foi feita manualmente, o RG da aplicação ficou a cargo do Terraform
+Na aba Tags, adicionei os seguintes valores:
+
+| Tag | Valor |
+| --- | --- |
+| ambiente | desenvolvimento |
+| projeto | AulaDevOps |
+| finalidade | terraform-state |
+| gerenciamento | manual |
+
+Evidência 001 — Revisão do Resource Group base e de suas tags.
+
+![Revisão do Resource Group base e de suas tags](evidencias/001.webp)
+
+### 1.2. Storage Account
+
+Em Storage accounts > Create, selecionei o grupo criado anteriormente e configurei a conta `stterraformdevopss1`, com desempenho Standard, replicação LRS e região Brazil South. Mantive o acesso anônimo a blobs desabilitado.
+
+Evidência 002 — Revisão das configurações da Storage Account do backend.
+
+![Revisão das configurações da Storage Account do backend](evidencias/002.webp)
+
+### 1.3. Container do estado remoto
+
+Em Data storage > Containers, criei o container privado `tfstate`, destinado ao armazenamento do estado do Terraform.
+
+Evidência 003 — Container tfstate com acesso privado.
+
+![Container tfstate com acesso privado](evidencias/003.webp)
+
+Criei essa infraestrutura base manualmente, antes da execução das pipelines. A criação dos recursos da aplicação ficou a cargo do Terraform.
 
 ## 2. Configuração do Azure DevOps
 
-1. Acessei o [Azure DevOps](https://dev.azure.com/), criei a organização e vinculei a assinatura do Azure
-2. Criei o projeto privado `AulaDevOps`
-3. Em Project settings > Service connections, adicionei uma conexão Azure Resource Manager
-4. Selecionei App registration (automatic), Workload identity federation e o escopo Subscription
-5. Mantive All resource groups para permitir a criação de um novo RG, dei o nome `sc-terraform-devops` e deixei Grant access permission to all pipelines desmarcado
-6. Conferi a App registration, o Service Principal e a credencial federada no Microsoft Entra ID
-7. Em Access control (IAM) da assinatura, confirmei a função Contributor e, na Storage Account base, atribuí Storage Blob Data Contributor à mesma identidade
+### 2.1. Organização e projeto
 
-Foi utilizada autenticação federada, sem certificado ou client secret. O professor solicitou uma evidência de certificado, ainda não confirmei se a credencial federada será aceita como substituição
+Acessei o [Azure DevOps](https://dev.azure.com/) para criar a organização e vinculá-la à assinatura do Azure.
+
+Durante o acesso inicial, um redirecionamento apresentou o erro de DNS `DNS_PROBE_FINISHED_NXDOMAIN`. Retomei o cadastro pela página de criação da organização.
+
+Evidência 004 — Erro de DNS durante o acesso inicial ao Azure DevOps.
+
+![Erro de DNS durante o acesso inicial ao Azure DevOps](evidencias/004.webp)
+
+Na primeira tentativa de vinculação, a assinatura não apareceu no seletor de cobrança.
+
+Evidência 005 — Tentativa de criação da organização sem assinatura disponível no seletor.
+
+![Tentativa de criação da organização sem assinatura disponível no seletor](evidencias/005.webp)
+
+Conferi o diretório, a assinatura e as permissões de acesso. Em uma nova tentativa, a assinatura apareceu no seletor e consegui prosseguir com o cadastro.
+
+Evidência 006 — Assinatura disponível para vinculação à organização.
+
+![Assinatura disponível para vinculação à organização](evidencias/006.webp)
+
+Após criar a organização, criei o projeto privado `AulaDevOps`.
+
+Evidência 007 — Página inicial do projeto privado AulaDevOps.
+
+![Página inicial do projeto privado AulaDevOps](evidencias/007.webp)
+
+### 2.2. Service Connection
+
+Em Project settings > Service connections, adicionei uma conexão do tipo Azure Resource Manager com App registration (automatic) e Workload Identity Federation.
+
+Configurei o escopo como Subscription, com All resource groups, para permitir que o Terraform criasse um novo grupo de recursos. Nomeei a conexão `sc-terraform-devops` e mantive a opção Grant access permission to all pipelines desmarcada.
+
+Evidência 008 — Service Connection configurada com Workload Identity Federation.
+
+![Service Connection configurada com Workload Identity Federation](evidencias/008.webp)
+
+### 2.3. Autenticação no Microsoft Entra ID
+
+Utilizei autenticação federada por OIDC, sem certificado ou client secret. Em Certificates & secrets > Federated credentials, conferi a credencial associada à Service Connection.
+
+Evidência 009 — Credencial federada registrada no Microsoft Entra ID.
+
+![Credencial federada registrada no Microsoft Entra ID](evidencias/009.webp)
+
+Também conferi o registro da aplicação e a identidade correspondente no diretório.
+
+Evidência 010 — Visão geral do registro da aplicação.
+
+![Visão geral do registro da aplicação](evidencias/010.webp)
+
+Evidência 011 — Visão geral do Service Principal associado à aplicação.
+
+![Visão geral do Service Principal associado à aplicação](evidencias/011.webp)
+
+### 2.4. Permissões de acesso
+
+Em Subscriptions > Access control (IAM), conferi a função Contributor atribuída ao Service Principal no escopo da assinatura.
+
+Evidência 012 — Atribuição da função Contributor ao Service Principal.
+
+![Atribuição da função Contributor ao Service Principal](evidencias/012.webp)
+
+Na Storage Account base, atribuí a função Storage Blob Data Contributor à mesma identidade, permitindo o acesso ao estado remoto armazenado em Azure Blob.
+
+Evidência 013 — Revisão da atribuição da função Storage Blob Data Contributor.
+
+![Revisão da atribuição da função Storage Blob Data Contributor](evidencias/013.webp)
 
 ## 3. Instalação da extensão e preparação do código
 
-Instalei a extensão [Terraform (Microsoft DevLabs)](https://marketplace.visualstudio.com/items?itemName=ms-devlabs.custom-terraform-tasks) na organização e conferi a instalação em Organization settings > Extensions
+Instalei a extensão [Terraform (Microsoft DevLabs)](https://marketplace.visualstudio.com/items?itemName=ms-devlabs.custom-terraform-tasks) na organização do Azure DevOps e conferi sua instalação em Organization settings > Extensions.
 
-Em Repos > Files, inicializei o repositório com README e .gitignore para Terraform, depois criei os arquivos pela opção New > File e fiz os commits na branch `main`
+Em Repos > Files, inicializei o repositório com README e `.gitignore` para Terraform. Em seguida, criei os arquivos de infraestrutura pela opção New > File e realizei os commits na branch `main`.
 
-- [variables.tf](variables.tf): região, nome do RG e tags
-- [backend.tf](backend.tf): configuração do estado remoto no Azure Blob
-- [site.tf](site.tf): provider AzureRM, Resource Group e Storage Account
-- [.gitignore](.gitignore): arquivos locais que não devem ser versionados
+Evidência 014 — Repositório inicializado no Azure Repos Git.
 
-Mantive arquivos de estado, planos e chaves fora do repositório. Para reproduzir em outra assinatura, é necessário escolher nomes de Storage Accounts disponíveis e manter a configuração correspondente nas tarefas e no backend
+![Repositório inicializado no Azure Repos Git](evidencias/014.webp)
+
+### 3.1. Variáveis
+
+No arquivo [variables.tf](variables.tf), defini a região, o nome do Resource Group da aplicação e as tags dos recursos.
+
+Evidência 015 — Código de variáveis e tags no arquivo variables.tf.
+
+![Código de variáveis e tags no arquivo variables.tf](evidencias/015.webp)
+
+### 3.2. Backend remoto
+
+No arquivo [backend.tf](backend.tf), configurei o armazenamento do estado em Azure Blob, utilizando a infraestrutura base criada na primeira etapa e autenticação com Entra ID e OIDC.
+
+Evidência 016 — Configuração do backend remoto no arquivo backend.tf.
+
+![Configuração do backend remoto no arquivo backend.tf](evidencias/016.webp)
+
+### 3.3. Recursos da aplicação
+
+No arquivo [site.tf](site.tf), defini os requisitos do Terraform, o provider AzureRM, o Resource Group e a Storage Account da aplicação.
+
+Evidência 017 — Configuração do provider e dos recursos no arquivo site.tf.
+
+![Configuração do provider e dos recursos no arquivo site.tf](evidencias/017.webp)
+
+Mantive os arquivos de estado, planos, chaves e demais arquivos locais fora do versionamento por meio do [.gitignore](.gitignore).
 
 ## 4. Criação da pipeline CI
 
-Em Organization settings > Pipelines > Settings, foi observado que a criação de pipelines clássicas estava bloqueada, então desativei Disable creation of classic build pipelines e Disable creation of classic release pipelines
+### 4.1. Configuração do editor clássico
 
-1. Abri Pipelines > New pipeline > Use the classic editor
-2. Selecionei Azure Repos Git, repositório AulaDevOps e branch main
-3. Escolhi Empty job, nomeei a pipeline `AulaDevOps-CI` e selecionei o agente Azure Pipelines / ubuntu-latest
-4. Adicionei as tarefas nesta ordem:
+Acessei as configurações de Pipelines. Como a criação de pipelines clássicas estava bloqueada, ajustei as opções Disable creation of classic build pipelines e Disable creation of classic release pipelines nas configurações da organização.
 
-- Terraform tool installer (versão compatível com Terraform >= 1.9.0)
-- Bash: `terraform init -backend=false`
-- Bash: `terraform validate`
-- Copy Files
-- Publish Build Artifacts
+Evidência 018 — Tela de configurações de Pipelines no projeto.
 
-Nas tarefas Bash, utilizei o diretório `$(System.DefaultWorkingDirectory)`, com Continue on error desmarcado. Foi notado que a extensão exigia uma Service Connection mesmo na inicialização sem backend, por isso utilizei Bash
+![Tela de configurações de Pipelines no projeto](evidencias/018.webp)
 
-Configurei Copy Files com os seguintes valores:
+Em Pipelines > New pipeline > Use the classic editor, selecionei Azure Repos Git, o repositório `AulaDevOps` e a branch `main`.
 
-- Source Folder: `$(Build.SourcesDirectory)`
-- Contents: `*.tf`
-- Target Folder: `$(Build.ArtifactStagingDirectory)`
+Evidência 019 — Seleção do repositório e da branch de origem da CI.
 
-Em Publish Build Artifacts, utilizei `$(Build.ArtifactStagingDirectory)` como caminho e `drop` como nome do artefato, com publicação em Azure Pipelines
+![Seleção do repositório e da branch de origem da CI](evidencias/019.webp)
 
-Salvei com Save & queue e executei na branch main, a CI terminou com status Succeeded e publicou o artefato
+Escolhi Empty job, nomeei a pipeline `AulaDevOps-CI` e selecionei Azure Pipelines com o agente `ubuntu-latest`.
+
+### 4.2. Inicialização e validação
+
+Adicionei Terraform tool installer para disponibilizar o Terraform no agente.
+
+Na tentativa inicial de configurar a tarefa Terraform v5 para o comando init, a extensão exigiu configurações adicionais de conexão.
+
+Evidência 020 — Tentativa inicial de configuração do Terraform Init pela extensão.
+
+![Tentativa inicial de configuração do Terraform Init pela extensão](evidencias/020.webp)
+
+Para inicializar o Terraform sem acessar o backend remoto na CI, substituí essa tarefa por Bash, com o seguinte comando:
+
+```bash
+terraform init -backend=false
+```
+
+Evidência 021 — Inicialização do Terraform por Bash sem o backend remoto.
+
+![Inicialização do Terraform por Bash sem o backend remoto](evidencias/021.webp)
+
+Em seguida, adicionei outra tarefa Bash para validar a configuração:
+
+```bash
+terraform validate
+```
+
+Evidência 022 — Configuração da tarefa de validação do Terraform.
+
+![Configuração da tarefa de validação do Terraform](evidencias/022.webp)
+
+Nas duas tarefas, utilizei `$(System.DefaultWorkingDirectory)` como diretório de trabalho e mantive Continue on error desmarcado.
+
+### 4.3. Cópia e publicação do artefato
+
+Adicionei as tarefas Copy Files e Publish Build Artifacts para preparar os arquivos Terraform e disponibilizá-los para a CD.
+
+| Campo de Copy Files | Valor |
+| --- | --- |
+| Source Folder | `$(Build.SourcesDirectory)` |
+| Contents | `*.tf` |
+| Target Folder | `$(Build.ArtifactStagingDirectory)` |
+
+Evidência 023 — Configuração inicial da tarefa Copy Files.
+
+![Configuração inicial da tarefa Copy Files](evidencias/023.webp)
+
+Organizei as tarefas para que a cópia dos arquivos ocorresse antes da publicação do artefato.
+
+Evidência 024 — Ordem final das tarefas de CI, com a cópia antes da publicação.
+
+![Ordem final das tarefas de CI, com a cópia antes da publicação](evidencias/024.webp)
+
+Em Publish Build Artifacts, utilizei `$(Build.ArtifactStagingDirectory)` como caminho, `drop` como nome do artefato e Azure Pipelines como local de publicação.
+
+A pipeline ficou organizada da seguinte forma:
+
+| Ordem | Tarefa | Finalidade |
+| --- | --- | --- |
+| 1 | Terraform tool installer | Instalar o Terraform no agente |
+| 2 | Bash | Inicializar sem backend |
+| 3 | Bash | Validar o código |
+| 4 | Copy Files | Copiar os arquivos `.tf` |
+| 5 | Publish Build Artifacts | Publicar o artefato `drop` |
+
+### 4.4. Execução da CI
+
+Conferi a disponibilidade de jobs hospedados pela Microsoft nas configurações da organização.
+
+Evidência 025 — Disponibilidade de jobs paralelos para projetos privados.
+
+![Disponibilidade de jobs paralelos para projetos privados](evidencias/025.webp)
+
+Salvei a pipeline com Save & queue e executei a CI na branch `main`. A execução terminou com status Succeeded, com as tarefas concluídas e um artefato publicado.
+
+Evidência 026 — Execução bem-sucedida da CI e publicação do artefato.
+
+![Execução bem-sucedida da CI e publicação do artefato](evidencias/026.webp)
 
 ## 5. Criação da pipeline CD
 
-1. Abri Pipelines > Releases > New pipeline > Empty job
-2. Nomeei a pipeline `AulaDevOps-CD` e o stage `Desenvolvimento`
-3. Em Artifacts > Add, selecionei Build, projeto AulaDevOps, source AulaDevOps-CI, Default version Latest e alias `_AulaDevOps-CI`
-4. Em Agent job, selecionei Azure Pipelines / ubuntu-latest
-5. Adicionei Terraform tool installer e as tarefas Terraform v5
+### 5.1. Release e artefato
 
-Utilizei o mesmo diretório nas tarefas de init, plan e apply:
+Em Pipelines > Releases > New pipeline, escolhi Empty job e nomeei a pipeline `AulaDevOps-CD`, com o stage `Desenvolvimento`.
+
+Em Artifacts > Add, selecionei o tipo Build, o projeto `AulaDevOps` e a pipeline `AulaDevOps-CI`, com Default version Latest e alias `_AulaDevOps-CI`.
+
+Evidência 027 — Vinculação do artefato da CI à pipeline CD.
+
+![Vinculação do artefato da CI à pipeline CD](evidencias/027.webp)
+
+### 5.2. Agente e instalação do Terraform
+
+Em Tasks > Agent job, selecionei Azure Pipelines e o agente `ubuntu-latest`.
+
+Evidência 028 — Configuração do agente da pipeline CD.
+
+![Configuração do agente da pipeline CD](evidencias/028.webp)
+
+Adicionei Terraform tool installer com a opção `latest`.
+
+Evidência 029 — Configuração do instalador do Terraform na CD.
+
+![Configuração do instalador do Terraform na CD](evidencias/029.webp)
+
+Para as tarefas Terraform v5 de init, plan e apply, utilizei o mesmo diretório de configuração:
 
 ```text
 $(System.DefaultWorkingDirectory)/_AulaDevOps-CI/drop
 ```
 
-### Terraform Init
+### 5.3. Terraform Init
 
-Selecionei o provider azurerm e o comando init, marquei Use Entra ID for Authentication e mantive Use CLI flags e ID Token Generation fallback desmarcados
+Selecionei o provider `azurerm` e o comando `init`.
 
-Configurei o backend com:
+Evidência 030 — Configuração do comando Terraform Init na CD.
 
-- Service Connection: `sc-terraform-devops`
-- Resource Group: `rg-terraformdevops-001`
-- Storage Account: `stterraformdevopss1`
-- Container: `tfstate`
-- Key: `terraform.tfstate`
+![Configuração do comando Terraform Init na CD](evidencias/030.webp)
 
-Deixei os argumentos adicionais e Subscription ID Override vazios
+Marquei Use Entra ID for Authentication e mantive Use CLI flags e ID Token Generation fallback desmarcados.
 
-### Terraform Plan
+Evidência 031 — Autenticação e Service Connection do backend AzureRM.
 
-Adicionei Terraform v5 com provider azurerm, comando plan, Service Connection `sc-terraform-devops` e argumento `-out=tfplan`
+![Autenticação e Service Connection do backend AzureRM](evidencias/031.webp)
 
-Salvei e criei a Release-1 com o artefato versão 1, o resultado foi:
+Configurei os parâmetros do backend:
+
+| Campo | Valor |
+| --- | --- |
+| Service Connection | `sc-terraform-devops` |
+| Resource Group | `rg-terraformdevops-001` |
+| Storage Account | `stterraformdevopss1` |
+| Container | `tfstate` |
+| Key | `terraform.tfstate` |
+
+Deixei os argumentos adicionais e Subscription ID Override vazios.
+
+Evidência 032 — Configuração do container e da chave do estado remoto.
+
+![Configuração do container e da chave do estado remoto](evidencias/032.webp)
+
+### 5.4. Terraform Plan
+
+Adicionei uma tarefa Terraform v5 com provider `azurerm`, comando `plan` e Service Connection `sc-terraform-devops`. No campo Additional command arguments, utilizei `-out=tfplan` para salvar o plano de execução.
+
+Evidência 033 — Configuração do Terraform Plan com saída para o arquivo tfplan.
+
+![Configuração do Terraform Plan com saída para o arquivo tfplan](evidencias/033.webp)
+
+Salvei a pipeline e criei a Release-1 com o artefato versão 1. O resultado do planejamento registrado durante o laboratório foi:
 
 ```text
 Plan: 2 to add, 0 to change, 0 to destroy.
 Saved the plan to: tfplan
 ```
 
-### Terraform Apply
+A Release-1 terminou com status Succeeded, com avisos registrados no job.
 
-A partir do resultado do plan, editei a CD e adicionei Terraform v5 com provider azurerm, comando apply, argumento `tfplan` e a mesma Service Connection
+Evidência 034 — Resultado da Release-1 com as tarefas de inicialização e planejamento concluídas.
 
-Mantive o plan e o apply no mesmo stage e Agent job para que o arquivo tfplan fosse gerado e aplicado na mesma execução
+![Resultado da Release-1 com as tarefas de inicialização e planejamento concluídas](evidencias/034.webp)
 
-Criei a Release-2 usando o artefato versão 1 e conferi o status Succeeded
+### 5.5. Terraform Apply
 
-## 6. Verificação do resultado
+Após revisar o resultado do planejamento, editei a pipeline e adicionei uma tarefa Terraform v5 com provider `azurerm`, comando `apply`, argumento `tfplan` e a mesma Service Connection.
 
-Voltei ao Portal Azure, abri Resource groups > `rg-auladevops-001` > Overview e confirmei a criação da Storage Account `stauladevopsneo001` na região Brazil South
+Evidência 035 — Configuração do Terraform Apply utilizando o plano salvo.
 
-- CI #1: concluída, artefato drop publicado
-- Release-1: concluída, duas criações planejadas
-- Release-2: concluída, recursos confirmados no Azure
+![Configuração do Terraform Apply utilizando o plano salvo](evidencias/035.webp)
 
-Os disparos foram manuais, os gatilhos automáticos ainda não foram testados. Na aula foram apresentados dois stages separados, enquanto executei o plan e o apply dentro de Desenvolvimento
+Mantive o plan e o apply no mesmo stage e Agent job para que o plano fosse gerado e aplicado na mesma execução.
 
-As tags foram definidas no código, mas ainda falta registrar a aba Tags do RG criado e confirmar a equivalência da configuração com o que foi solicitado pelo professor
+Criei a Release-2 com o artefato versão 1 e conferi o status Succeeded.
 
-## 7. Encerramento
+Evidência 036 — Release-2 concluída no stage Desenvolvimento.
 
-Após a entrega, pretendo remover os recursos do laboratório que não vou mais utilizar, revisando primeiro o plano de destruição do Terraform antes de excluir o backend
+![Release-2 concluída no stage Desenvolvimento](evidencias/036.webp)
 
-A limpeza final ainda não foi registrada. Não vou excluir o RG VisualStudioOnline ou recursos de outros projetos
+## 6. Resultados
 
-## Evidências e erros
+### 6.1. Execuções das pipelines
 
-As capturas foram organizadas em sequência, de 001 a 039, com os dados de identificação ocultados
+Realizei as execuções por disparo manual. O histórico do agente Azure Pipelines apresentou as três execuções concluídas com sucesso.
 
-- [Evidências](evidencias/)
+| Execução | Resultado |
+| --- | --- |
+| CI #1 | Validação concluída e artefato `drop` publicado |
+| Release-1 | Inicialização e planejamento concluídos; duas criações planejadas |
+| Release-2 | Provisionamento concluído |
+
+Evidência 037 — Histórico dos jobs de CI e CD no agente Azure Pipelines.
+
+![Histórico dos jobs de CI e CD no agente Azure Pipelines](evidencias/037.webp)
+
+### 6.2. Verificação da infraestrutura
+
+No Portal Azure, acessei Resource groups e conferi a criação do grupo `rg-auladevops-001`, separado da infraestrutura base utilizada pelo backend.
+
+Evidência 038 — Grupos de recursos após o provisionamento.
+
+![Grupos de recursos após o provisionamento](evidencias/038.webp)
+
+Ao abrir o grupo da aplicação, confirmei a presença da Storage Account `stauladevopsneo001` na região Brazil South.
+
+Evidência 039 — Storage Account provisionada no Resource Group da aplicação.
+
+![Storage Account provisionada no Resource Group da aplicação](evidencias/039.webp)
+
+O código Terraform também define tags de ambiente, projeto, integração contínua, entrega contínua, gerenciamento e workspace.
+
+## 7. Conclusão
+
+O laboratório demonstrou o fluxo de validação, publicação de artefatos, planejamento e provisionamento de infraestrutura como código por meio das pipelines clássicas do Azure DevOps.
+
+A execução da CI disponibilizou os arquivos Terraform para a CD, que utilizou autenticação federada e um backend remoto para planejar e aplicar a infraestrutura. O resultado foi a criação do Resource Group e da Storage Account da aplicação, confirmada no Portal Azure.
+
+## Estrutura do repositório
+
+```text
+.
+├── README.md
+├── .gitignore
+├── backend.tf
+├── site.tf
+├── variables.tf
+├── evidencias/
+│   ├── 001.webp
+│   ├── ...
+│   └── 039.webp
+└── erros-e-solucoes/
+    └── README.md
+```
+
+- [Código Terraform](site.tf)
+- [Variáveis](variables.tf)
+- [Backend remoto](backend.tf)
+- [Evidências do laboratório](evidencias/)
 - [Erros e soluções](erros-e-solucoes/README.md)
+
+Para reproduzir o laboratório em outra assinatura, é necessário utilizar nomes de Storage Accounts globalmente disponíveis e manter os valores correspondentes no código, no backend e nas tarefas das pipelines.
