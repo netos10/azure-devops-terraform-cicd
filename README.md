@@ -1,6 +1,6 @@
 # CI/CD com Terraform no Azure DevOps
 
-Realizei este laboratório prático em 16/12/2026. Provisionei um Resource Group e uma Storage Account no Azure por meio de uma pipeline clássica de CI e uma Release Pipeline de CD. Executei todo o processo pelo navegador, sem instalar o Terraform localmente.
+Provisionando um Resource Group e uma Storage Account no Azure por meio de uma pipeline clássica de CI e uma Release Pipeline de CD. Executando todo o processo pelo navegador, sem instalar o Terraform localmente.
 
 ## Ambiente utilizado
 
