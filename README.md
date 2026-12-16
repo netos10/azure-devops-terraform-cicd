@@ -455,28 +455,4 @@ A execução da CI disponibilizou os arquivos Terraform para a CD, que utilizou 
 
 Após o provisionamento inicial, validei a execução automática das duas pipelines a partir de um commit no Azure Repos. A Release-3 confirmou a idempotência do código nesta execução, sem adicionar, modificar ou destruir recursos.
 
-## Estrutura do repositório
-
-```text
-.
-├── README.md
-├── .gitignore
-├── backend.tf
-├── site.tf
-├── variables.tf
-├── evidencias/
-│   ├── 001.webp
-│   ├── ...
-│   ├── 039.webp
-│   └── 050.webp
-└── erros-e-solucoes/
-    └── README.md
-```
-
-- [Código Terraform](site.tf)
-- [Variáveis](variables.tf)
-- [Backend remoto](backend.tf)
-- [Evidências do laboratório](evidencias/)
-- [Erros e soluções](erros-e-solucoes/README.md)
-
      --**Orlando Neto**
