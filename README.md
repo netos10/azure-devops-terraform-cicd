@@ -479,4 +479,4 @@ Após o provisionamento inicial, validei a execução automática das duas pipel
 - [Evidências do laboratório](evidencias/)
 - [Erros e soluções](erros-e-solucoes/README.md)
 
-Para reproduzir o laboratório em outra assinatura, é necessário utilizar nomes de Storage Accounts globalmente disponíveis e manter os valores correspondentes no código, no backend e nas tarefas das pipelines.
+     --**Orlando Neto**
