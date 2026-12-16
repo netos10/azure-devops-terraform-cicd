@@ -26,34 +26,3 @@ Foi notado que a criação de pipelines clássicas estava bloqueada pelas config
 
 Em Organization settings > Pipelines > Settings, desativei as opções que bloqueavam a criação de classic build pipelines e classic release pipelines, depois os menus passaram a aparecer
 
-## 5. Terraform Init exigindo Service Connection na CI
-
-A tarefa Terraform v5 exigia Azure Backend Service Connection mesmo com `-backend=false`, por isso substituí o init pela tarefa Bash Inline com o comando:
-
-```bash
-terraform init -backend=false
-```
-
-Também adicionei outra tarefa Bash com `terraform validate`, a CI passou sem precisar autenticar no Azure
-
-## 6. Ordem das tarefas na CI
-
-Foi observado que Copy Files estava depois de Publish Build Artifacts, então alterei a ordem para copiar os arquivos antes de publicar o artefato
-
-Mantive o diretório de staging e a execução publicou o artefato `drop` com sucesso
-
-## 7. Pipeline em Queued
-
-A primeira execução ficou com o relógio azul por um tempo. Conferi Organization settings > Parallel jobs e havia um job Microsoft-hosted gratuito com 1.800 minutos mensais
-
-A pipeline terminou com sucesso sem contratação ou instalação de agente local, não foi confirmada uma falha de capacidade
-
-## 8. Avisos durante o Terraform Plan
-
-Na Release-1 apareceu `Acquiring state lock. This may take a few moments...`. O planejamento terminou e liberou o lock
-
-Foram registrados 444 warnings, o aviso visível mencionava o uso de Service Connection em pipeline clássica, mas estava cortado e não foi possível confirmar a causa de todos os avisos. Não desativei a verificação de estado nem apliquei uma correção específica para esses avisos
-
-O plan indicou duas criações e nenhuma alteração ou exclusão, depois a Release-2 terminou com sucesso e confirmei os recursos no portal
-
-As capturas desse processo foram organizadas junto às demais na pasta `evidencias`
