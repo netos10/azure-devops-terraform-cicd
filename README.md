@@ -429,6 +429,10 @@ Na tarefa Terraform - Aplicar, o resultado foi:
 Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
 ```
 
+Evidência 050 — Resultado do Terraform Apply sem alterações na Release-3.
+
+![Terraform Apply concluído sem adicionar, modificar ou destruir recursos](evidencias/050.webp)
+
 Os resultados demonstraram que a nova execução da configuração não exigiu alterações na infraestrutura já provisionada. Assim, **a automação de ponta a ponta e a idempotência do Terraform foram validadas neste teste**.
 
 ### 7.5. Resumo das execuções
@@ -463,7 +467,8 @@ Após o provisionamento inicial, validei a execução automática das duas pipel
 ├── evidencias/
 │   ├── 001.webp
 │   ├── ...
-│   └── 039.webp
+│   ├── 039.webp
+│   └── 050.webp
 └── erros-e-solucoes/
     └── README.md
 ```
