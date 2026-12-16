@@ -144,7 +144,7 @@ A limpeza final ainda não foi registrada. Não vou excluir o RG VisualStudioOnl
 
 ## Evidências e erros
 
-As capturas foram organizadas em sequência, de 1 a 39, com os dados de identificação ocultados
+As capturas foram organizadas em sequência, de 001 a 039, com os dados de identificação ocultados
 
 - [Evidências](evidencias/)
 - [Erros e soluções](erros-e-solucoes/README.md)
