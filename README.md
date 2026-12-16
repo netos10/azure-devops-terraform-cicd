@@ -167,6 +167,6 @@ Depois de coletar as evidências e entregar o trabalho, desativar eventuais gati
 ## Documentação complementar
 
 - [Índice de evidências](evidencias/README.md)
-- [Problemas encontrados e soluções](troubleshooting/README.md)
+- [Problemas encontrados e soluções](erros-e-solucoes/README.md)
 
 As capturas são do laboratório executado, com dados de identificação ocultados. Não foram incluídos prints do instrutor, tokens, segredos ou arquivos de estado. Não há hospedagem de site estático configurada neste código.
