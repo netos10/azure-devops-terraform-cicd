@@ -1,6 +1,6 @@
 # CI/CD com Terraform no Azure DevOps
 
-Laboratório prático realizado em 16/12/2026. O projeto provisiona um Resource Group e uma Storage Account no Azure por meio de uma pipeline clássica de CI e uma Release Pipeline de CD. A execução foi realizada pelo navegador, sem instalação local do Terraform.
+Realizei este laboratório prático em 16/12/2026. Provisionei um Resource Group e uma Storage Account no Azure por meio de uma pipeline clássica de CI e uma Release Pipeline de CD. Executei todo o processo pelo navegador, sem instalar o Terraform localmente.
 
 ## Ambiente utilizado
 
@@ -15,42 +15,42 @@ Laboratório prático realizado em 16/12/2026. O projeto provisiona um Resource 
 | Autenticação | App registration automática + Workload Identity Federation |
 | CI / CD | `AulaDevOps-CI` / `AulaDevOps-CD` |
 
-Este repositório GitHub documenta o laboratório; as pipelines foram configuradas no Azure DevOps, não no GitHub Actions. Os arquivos `.tf` reproduzem o código utilizado. Em outra assinatura, substitua os nomes das Storage Accounts por nomes globalmente únicos e mantenha os mesmos valores no backend e nas tarefas. Não reutilize recursos de terceiros.
+Utilizei este repositório GitHub para documentar o laboratório. Configurei as pipelines no Azure DevOps, não no GitHub Actions. Os arquivos `.tf` reproduzem o código que utilizei. Para reproduzir o laboratório em outra assinatura, recomendo substituir os nomes das Storage Accounts por nomes globalmente únicos, mantendo os mesmos valores no backend e nas tarefas, sem reutilizar recursos de terceiros.
 
-## 1. Criar a infraestrutura base
+## 1. Criação da infraestrutura base
 
-1. Acessar o [Portal Azure](https://portal.azure.com/) com uma assinatura ativa.
-2. Em Resource groups > Create, criar `rg-terraformdevops-001` em Brazil South.
-3. Na aba Tags, adicionar `ambiente=desenvolvimento`, `projeto=AulaDevOps`, `finalidade=terraform-state` e `gerenciamento=manual`.
-4. Em Storage accounts > Create, selecionar o RG acima, informar `stterraformdevopss1`, Standard, LRS e Brazil South. Manter acesso anônimo a blobs desabilitado.
-5. Abrir Data storage > Containers > Add container, criar `tfstate` com acesso Private.
+1. Acessei o [Portal Azure](https://portal.azure.com/) com uma assinatura ativa.
+2. Em Resource groups > Create, criei `rg-terraformdevops-001` em Brazil South.
+3. Na aba Tags, adicionei `ambiente=desenvolvimento`, `projeto=AulaDevOps`, `finalidade=terraform-state` e `gerenciamento=manual`.
+4. Em Storage accounts > Create, selecionei o RG acima e informei `stterraformdevopss1`, Standard, LRS e Brazil South. Mantive o acesso anônimo a blobs desabilitado.
+5. Abri Data storage > Containers > Add container e criei `tfstate` com acesso Private.
 
 ![Revisão do Resource Group e tags](evidencias/01-infraestrutura-base/01-resource-group.webp)
 
 ![Container privado criado](evidencias/01-infraestrutura-base/03-container-tfstate.webp)
 
-A base foi criada manualmente antes da execução da CD. O RG da aplicação não deve ser criado manualmente.
+Criei a base manualmente antes da execução da CD. Deixei a criação do RG da aplicação a cargo do Terraform.
 
-## 2. Configurar Azure DevOps e autenticação
+## 2. Configuração do Azure DevOps e da autenticação
 
-1. Acessar [Azure DevOps](https://dev.azure.com/), criar a organização vinculada à assinatura e selecionar Brazil.
-2. Criar o projeto privado `AulaDevOps`.
-3. Abrir Project settings > Service connections > New service connection > Azure Resource Manager.
-4. Selecionar App registration (automatic), Workload identity federation, Subscription e a assinatura do laboratório.
-5. Em Resource group, selecionar All resource groups, pois o Terraform precisa criar um RG que ainda não existe. Nomear a conexão `sc-terraform-devops`. Manter Grant access permission to all pipelines desmarcado; autorizar apenas as pipelines necessárias.
-6. Salvar. Em Manage App registration, conferir Overview e Certificates & secrets > Federated credentials. Em Managed application in local directory, conferir o Service Principal.
-7. Em Subscriptions > Access control (IAM), confirmar Contributor para o Service Principal. Na Storage Account base > IAM > Add role assignment, atribuir Storage Blob Data Contributor à mesma identidade. No laboratório, o escopo foi a conta inteira; limitar ao container `tfstate` é preferível quando possível.
-8. Instalar a extensão [Terraform (Microsoft DevLabs)](https://marketplace.visualstudio.com/items?itemName=ms-devlabs.custom-terraform-tasks) na organização e confirmar em Organization settings > Extensions > Installed.
+1. Acessei [Azure DevOps](https://dev.azure.com/), criei a organização vinculada à assinatura e selecionei Brazil.
+2. Criei o projeto privado `AulaDevOps`.
+3. Abri Project settings > Service connections > New service connection > Azure Resource Manager.
+4. Selecionei App registration (automatic), Workload identity federation, Subscription e a assinatura do laboratório.
+5. Em Resource group, selecionei All resource groups, pois o Terraform precisava criar um RG que ainda não existia. Nomeei a conexão `sc-terraform-devops`. Mantive Grant access permission to all pipelines desmarcado e autorizei apenas as pipelines necessárias.
+6. Salvei a conexão. Em Manage App registration, conferi Overview e Certificates & secrets > Federated credentials. Em Managed application in local directory, conferi o Service Principal.
+7. Em Subscriptions > Access control (IAM), confirmei Contributor para o Service Principal. Na Storage Account base > IAM > Add role assignment, atribuí Storage Blob Data Contributor à mesma identidade. Utilizei a conta inteira como escopo, embora recomende limitar ao container `tfstate` quando possível.
+8. Instalei a extensão [Terraform (Microsoft DevLabs)](https://marketplace.visualstudio.com/items?itemName=ms-devlabs.custom-terraform-tasks) na organização e conferi em Organization settings > Extensions > Installed.
 
 ![Service Connection](evidencias/02-autenticacao/02-service-connection.webp)
 
 ![Credencial federada](evidencias/02-autenticacao/03-credencial-federada.webp)
 
-A autenticação usada não exigiu certificado nem client secret. O professor solicitou evidência de certificado; a aceitação da credencial federada como substituição não foi confirmada.
+Utilizei autenticação que não exigiu certificado nem client secret. O professor solicitou evidência de certificado, mas ainda não confirmei a aceitação da credencial federada como substituição.
 
-## 3. Preparar o código
+## 3. Preparação do código
 
-Em Repos > Files, inicializar o repositório com README e `.gitignore` Terraform. Criar os arquivos abaixo na raiz, utilizando New > File e Commit diretamente na branch `main`.
+Em Repos > Files, inicializei o repositório com README e `.gitignore` Terraform. Criei os arquivos abaixo na raiz, utilizando New > File e Commit diretamente na branch `main`.
 
 | Arquivo | Conteúdo |
 | --- | --- |
@@ -59,42 +59,42 @@ Em Repos > Files, inicializar o repositório com README e `.gitignore` Terraform
 | [`site.tf`](site.tf) | Provider AzureRM, RG e Storage Account da aplicação |
 | [`.gitignore`](.gitignore) | Exclusão de estado, planos e arquivos locais |
 
-Não versionar `terraform.tfstate`, `tfplan`, chaves ou a pasta `.terraform`. O arquivo `.terraform.lock.hcl` pode ser versionado para fixar as versões dos providers; ele não foi incluído nas evidências deste laboratório.
+Não recomendo versionar `terraform.tfstate`, `tfplan`, chaves ou a pasta `.terraform`. Recomendo versionar `.terraform.lock.hcl` para fixar as versões dos providers; não incluí esse arquivo nas evidências do laboratório.
 
 ![Código da infraestrutura](evidencias/03-repositorio/04-site.webp)
 
-## 4. Criar a pipeline CI
+## 4. Criação da pipeline CI
 
-1. Em Organization settings > Pipelines > Settings, desativar somente Disable creation of classic build pipelines e Disable creation of classic release pipelines, caso estejam impedindo o editor clássico.
-2. Abrir Pipelines > New pipeline > Use the classic editor.
-3. Selecionar Azure Repos Git, projeto e repositório `AulaDevOps`, branch `main`.
-4. Escolher Empty job, nomear `AulaDevOps-CI` e selecionar Azure Pipelines / `ubuntu-latest`.
-5. Adicionar as tarefas na ordem abaixo.
+1. Em Organization settings > Pipelines > Settings, desativei Disable creation of classic build pipelines e Disable creation of classic release pipelines, pois estavam impedindo o uso do editor clássico.
+2. Abri Pipelines > New pipeline > Use the classic editor.
+3. Selecionei Azure Repos Git, projeto e repositório `AulaDevOps`, branch `main`.
+4. Escolhi Empty job, nomeei a pipeline `AulaDevOps-CI` e selecionei Azure Pipelines / `ubuntu-latest`.
+5. Adicionei as tarefas na ordem abaixo.
 
 | Ordem | Tarefa | Configuração |
 | --- | --- | --- |
-| 1 | Terraform tool installer | Terraform >= 1.9.0 (fixar a mesma versão nas duas pipelines para reproduzir) |
+| 1 | Terraform tool installer | Terraform >= 1.9.0 (recomendo fixar a mesma versão nas duas pipelines para reproduzir) |
 | 2 | Bash 3.* | Inline: `terraform init -backend=false` |
 | 3 | Bash 3.* | Inline: `terraform validate` |
 | 4 | Copy Files 2.* | Source: `$(Build.SourcesDirectory)`; Contents: `*.tf`; Target: `$(Build.ArtifactStagingDirectory)` |
 | 5 | Publish Build Artifacts 1.* | Path: `$(Build.ArtifactStagingDirectory)`; Artifact: `drop`; Location: Azure Pipelines |
 
-Nas tarefas Bash, usar Working Directory `$(System.DefaultWorkingDirectory)` e deixar Continue on error desmarcado. Manter o comportamento de executar somente após sucesso das tarefas anteriores. O init foi executado por Bash porque a extensão exigia uma conexão com o backend mesmo na validação local.
+Nas tarefas Bash, utilizei Working Directory `$(System.DefaultWorkingDirectory)` e mantive Continue on error desmarcado. Mantive a execução condicionada ao sucesso das tarefas anteriores. Executei o init por Bash porque a extensão exigia uma conexão com o backend mesmo na validação local.
 
-6. Salvar com Save & queue e executar na branch `main`.
-7. Conferir o status Succeeded e o artefato `drop` publicado.
+6. Salvei com Save & queue e executei na branch `main`.
+7. Conferi o status Succeeded e a publicação do artefato `drop`.
 
 ![Configuração da CI](evidencias/04-pipeline-ci/05-tarefas.webp)
 
 ![CI executada com sucesso](evidencias/04-pipeline-ci/06-execucao.webp)
 
-## 5. Criar a Release Pipeline CD
+## 5. Criação da Release Pipeline CD
 
-1. Abrir Pipelines > Releases > New pipeline > Empty job.
-2. Nomear a pipeline `AulaDevOps-CD` e o stage `Desenvolvimento`.
-3. Em Artifacts > Add, selecionar Build, projeto `AulaDevOps`, source `AulaDevOps-CI`, Default version Latest e alias `_AulaDevOps-CI`.
-4. Em Tasks > Agent job, selecionar Azure Pipelines e `ubuntu-latest`. Manter o download automático do artefato.
-5. Adicionar Terraform tool installer e as tarefas Terraform v5. Usar a pasta `$(System.DefaultWorkingDirectory)/_AulaDevOps-CI/drop` para init, plan e apply.
+1. Abri Pipelines > Releases > New pipeline > Empty job.
+2. Nomeei a pipeline `AulaDevOps-CD` e o stage `Desenvolvimento`.
+3. Em Artifacts > Add, selecionei Build, projeto `AulaDevOps`, source `AulaDevOps-CI`, Default version Latest e alias `_AulaDevOps-CI`.
+4. Em Tasks > Agent job, selecionei Azure Pipelines e `ubuntu-latest`. Mantive o download automático do artefato.
+5. Adicionei Terraform tool installer e as tarefas Terraform v5. Utilizei a pasta `$(System.DefaultWorkingDirectory)/_AulaDevOps-CI/drop` para init, plan e apply.
 
 ![Artefato da CI conectado à CD](evidencias/05-pipeline-cd/01-artefato.webp)
 
@@ -117,9 +117,9 @@ Nas tarefas Bash, usar Working Directory `$(System.DefaultWorkingDirectory)` e d
 
 ### Terraform Plan
 
-Adicionar Terraform v5, provider `azurerm`, command `plan`, argumentos `-out=tfplan`, Azure Provider Service Connection `sc-terraform-devops`. Manter o mesmo diretório do init.
+Adicionei Terraform v5, provider `azurerm`, command `plan`, argumentos `-out=tfplan` e Azure Provider Service Connection `sc-terraform-devops`. Mantive o mesmo diretório do init.
 
-Salvar e criar a Release-1 usando o artefato versão 1. O resultado registrado foi:
+Salvei a configuração e criei a Release-1 usando o artefato versão 1. Obtive o seguinte resultado:
 
 ```text
 Plan: 2 to add, 0 to change, 0 to destroy.
@@ -130,23 +130,23 @@ Saved the plan to: tfplan
 
 ### Terraform Apply
 
-Após revisar o plano, editar a definição da CD e adicionar Terraform v5, provider `azurerm`, command `apply`, argumentos `tfplan`, Service Connection `sc-terraform-devops`. Manter a mesma pasta e o mesmo Agent job. O arquivo de plano é gerado novamente na Release-2; não é reutilizado da máquina temporária da Release-1.
+Após revisar o plano, editei a definição da CD e adicionei Terraform v5, provider `azurerm`, command `apply`, argumentos `tfplan` e Service Connection `sc-terraform-devops`. Mantive a mesma pasta e o mesmo Agent job. Gerei novamente o arquivo de plano na Release-2, sem reutilizá-lo da máquina temporária da Release-1.
 
-Salvar, criar a Release-2 usando o mesmo artefato versão 1 e conferir o status Succeeded. Nesta execução, planejamento e aplicação ficaram no mesmo stage/job para usar o plano salvo. Não foi configurado um estágio separado de aprovação ou transferência de plano.
+Salvei a configuração, criei a Release-2 usando o mesmo artefato versão 1 e conferi o status Succeeded. Mantive o planejamento e a aplicação no mesmo stage/job para utilizar o plano salvo. Não configurei um estágio separado de aprovação ou transferência de plano.
 
 ![Configuração do Apply](evidencias/05-pipeline-cd/09-apply.webp)
 
 ![Release-2 concluída](evidencias/05-pipeline-cd/10-release-2.webp)
 
-## 6. Verificar o resultado no Azure
+## 6. Verificação do resultado no Azure
 
-No portal, abrir Resource groups > `rg-auladevops-001` > Overview. O recurso `stauladevopsneo001`, do tipo Storage account, foi encontrado na região Brazil South.
+No portal, abri Resource groups > `rg-auladevops-001` > Overview. Confirmei a presença do recurso `stauladevopsneo001`, do tipo Storage account, na região Brazil South.
 
 ![Grupos de recursos](evidencias/06-resultado-final/02-resource-groups.webp)
 
 ![Storage Account provisionada](evidencias/06-resultado-final/03-storage-provisionado.webp)
 
-As tags previstas no plano são `ambiente=desenvolvimento`, `projeto=AulaDevOps`, `integracaocontinua=ativada`, `entregacontinua=ativada`, `gerenciamento=terraform` e `workspace=default`. A captura final do RG não mostra a aba Tags; para completar a evidência solicitada pelo professor, abrir essa aba e registrar os valores efetivamente aplicados. Também é possível registrar o log individual do Apply e o blob `terraform.tfstate` no container privado, sem abrir ou compartilhar seu conteúdo.
+Defini as seguintes tags no plano: `ambiente=desenvolvimento`, `projeto=AulaDevOps`, `integracaocontinua=ativada`, `entregacontinua=ativada`, `gerenciamento=terraform` e `workspace=default`. Na captura final do RG, não registrei a aba Tags. Para completar a evidência solicitada pelo professor, ainda preciso abrir essa aba e registrar os valores efetivamente aplicados. Também posso registrar o log individual do Apply e o blob `terraform.tfstate` no container privado, sem abrir ou compartilhar seu conteúdo.
 
 ## Resultado das execuções
 
@@ -158,15 +158,15 @@ As tags previstas no plano são `ambiente=desenvolvimento`, `projeto=AulaDevOps`
 
 ![Histórico de jobs](evidencias/06-resultado-final/01-historico-jobs.webp)
 
-O fluxo foi testado com disparos manuais. Para ativar integração contínua automática, habilitar a CI em Triggers para `main`; para criar releases automaticamente, usar o ícone de raio do artefato e configurar o filtro de branch. Essas opções não foram comprovadas por uma execução automática, portanto não são apresentadas como concluídas. A aula também mostrava dois stages separados (Planejar Infraestrutura e Aplicar Infraestrutura); o laboratório documentado executou ambos dentro de Desenvolvimento. A equivalência para entrega deve ser conferida com o professor.
+Testei o fluxo com disparos manuais. Para ativar a integração contínua automática, posso habilitar a CI em Triggers para `main`; para criar releases automaticamente, posso usar o ícone de raio do artefato e configurar o filtro de branch. Não comprovei essas opções por uma execução automática, por isso não as apresento como concluídas. A aula também mostrava dois stages separados (Planejar Infraestrutura e Aplicar Infraestrutura); executei ambos dentro de Desenvolvimento. Ainda preciso confirmar com o professor a equivalência para a entrega.
 
 ## 7. Encerramento
 
-Depois de coletar as evidências e entregar o trabalho, desativar eventuais gatilhos e remover somente os recursos do laboratório que não serão mais usados. Preferir destruir a infraestrutura gerenciada pelo Terraform com um plano de destruição revisado antes de excluir a base que guarda o estado. Remover a Service Connection e as permissões específicas quando não forem necessárias. Não excluir o RG `VisualStudioOnline-...` nem recursos alheios ao projeto. Não foi registrada a limpeza final; Storage Accounts podem gerar custos de armazenamento e operações.
+Após coletar as evidências e entregar o trabalho, pretendo desativar eventuais gatilhos e remover somente os recursos do laboratório que não utilizarei mais. Pretendo destruir a infraestrutura gerenciada pelo Terraform com um plano de destruição revisado antes de excluir a base que guarda o estado. Também devo remover a Service Connection e as permissões específicas quando não forem necessárias, preservando o RG `VisualStudioOnline-...` e os recursos alheios ao projeto. Ainda não registrei a limpeza final; Storage Accounts podem gerar custos de armazenamento e operações.
 
 ## Documentação complementar
 
 - [Índice de evidências](evidencias/README.md)
 - [Problemas encontrados e soluções](erros-e-solucoes/README.md)
 
-As capturas são do laboratório executado, com dados de identificação ocultados. Não foram incluídos prints do instrutor, tokens, segredos ou arquivos de estado. Não há hospedagem de site estático configurada neste código.
+Registrei as capturas durante o laboratório, com dados de identificação ocultados. Não incluí prints do instrutor, tokens, segredos ou arquivos de estado. Não configurei hospedagem de site estático neste código.
