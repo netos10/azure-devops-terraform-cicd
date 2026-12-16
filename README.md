@@ -363,7 +363,7 @@ Evidência 036 — Release-2 concluída no stage Desenvolvimento.
 
 ### 6.1. Execuções das pipelines
 
-Realizei as execuções por disparo manual. O histórico do agente Azure Pipelines apresentou as três execuções concluídas com sucesso.
+Realizei as três execuções iniciais por disparo manual. O histórico do agente Azure Pipelines apresentou essas execuções concluídas com sucesso.
 
 | Execução | Resultado |
 | --- | --- |
@@ -391,11 +391,65 @@ Evidência 039 — Storage Account provisionada no Resource Group da aplicação
 
 O código Terraform também define tags de ambiente, projeto, integração contínua, entrega contínua, gerenciamento e workspace.
 
-## 7. Conclusão
+## 7. Automação contínua e validação do fluxo CI/CD
+
+Após concluir o provisionamento inicial, configurei os gatilhos automáticos das duas pipelines e realizei um teste de ponta a ponta por meio de um commit na branch `main` do Azure Repos.
+
+### 7.1. Gatilho de integração contínua
+
+Na pipeline `AulaDevOps-CI`, acessei Edit > Triggers, habilitei Enable continuous integration e configurei o filtro Include para a branch `main`.
+
+### 7.2. Gatilho de entrega contínua
+
+Na pipeline `AulaDevOps-CD`, acessei a configuração do artefato `_AulaDevOps-CI`, habilitei Continuous deployment trigger e configurei o filtro Include para a branch `main`. Mantive o Pull request trigger desativado.
+
+### 7.3. Teste de ponta a ponta
+
+Realizei um commit de teste no arquivo `site.tf` pela branch `main` do Azure Repos, com a mensagem `Updated site.tf` e identificador abreviado `eb315784`.
+
+A execução #2 de `AulaDevOps-CI` foi iniciada automaticamente com a indicação `Individual CI` e terminou com sucesso em 38 segundos, conforme o histórico de execuções.
+
+A publicação da versão 2 do artefato acionou automaticamente a Release-3 de `AulaDevOps-CD`, identificada como `Continuous deployment`. O stage Desenvolvimento iniciou sem intervenção manual e terminou com status Succeeded.
+
+O histórico do agente Azure Pipelines registrou os jobs da CI #2 e da Release-3 com sucesso. Todas as tarefas da Release-3, incluindo a inicialização, o planejamento e a aplicação do Terraform, foram concluídas.
+
+Durante essa release, o Azure DevOps registrou 19 avisos. As mensagens visíveis estavam relacionadas ao uso da Service Connection por tarefas de pipelines clássicas. Os avisos não impediram a conclusão da execução.
+
+### 7.4. Validação da idempotência
+
+No log da tarefa Terraform - Planejar da Release-3, o Terraform consultou o estado dos recursos existentes e apresentou o seguinte resultado:
+
+```text
+No changes. Your infrastructure matches the configuration.
+```
+
+Na tarefa Terraform - Aplicar, o resultado foi:
+
+```text
+Apply complete! Resources: 0 added, 0 changed, 0 destroyed.
+```
+
+Os resultados demonstraram que a nova execução da configuração não exigiu alterações na infraestrutura já provisionada. Assim, **a automação de ponta a ponta e a idempotência do Terraform foram validadas neste teste**.
+
+### 7.5. Resumo das execuções
+
+| Execução | Acionamento | Resultado |
+| --- | --- | --- |
+| CI #1 | Manual | Validação e publicação do artefato versão 1 |
+| Release-1 | Manual | Planejamento de dois recursos |
+| Release-2 | Manual | Provisionamento dos recursos |
+| CI #2 | Individual CI | Validação e publicação do artefato versão 2 |
+| Release-3 | Continuous deployment | Plan e Apply concluídos sem alterações |
+
+O fluxo validado foi: commit na branch `main` → CI → publicação do artefato → CD → Terraform Plan → Terraform Apply.
+
+## 8. Conclusão
 
 O laboratório demonstrou o fluxo de validação, publicação de artefatos, planejamento e provisionamento de infraestrutura como código por meio das pipelines clássicas do Azure DevOps.
 
 A execução da CI disponibilizou os arquivos Terraform para a CD, que utilizou autenticação federada e um backend remoto para planejar e aplicar a infraestrutura. O resultado foi a **criação do Resource Group e da Storage Account da aplicação**, confirmada no Portal Azure.
+
+Após o provisionamento inicial, validei a execução automática das duas pipelines a partir de um commit no Azure Repos. A Release-3 confirmou a idempotência do código nesta execução, sem adicionar, modificar ou destruir recursos.
 
 ## Estrutura do repositório
 
